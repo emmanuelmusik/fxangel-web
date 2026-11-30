@@ -55,6 +55,7 @@ export function prevStart(s, kind) {
   if (kind === "month") { const d = new Date(s); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1); }
   return s - (kind === "week" ? 7 : 1) * DAY;
 }
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function shortLabel(s, kind) {
   const d = new Date(s);
   if (kind === "month") return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`;
@@ -64,7 +65,7 @@ export function longLabel(s, kind) {
   const d = new Date(s);
   if (kind === "month") return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
   if (kind === "week") return `Week of ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 // trades: [{ closeTime, pnl }]; returns one bucket per period, empty periods included
