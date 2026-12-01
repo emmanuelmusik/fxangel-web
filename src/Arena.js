@@ -777,6 +777,118 @@ function Decisions({ decisions, filter, labels }) {
   );
 }
 
+// ─── equal-size comparison ───────────────────────────────────────────────────
+// Every closed trade re-scored as if its position had been the same dollar size (default $1,000), so the Angels can be
+// compared on skill, not on how much margin each one happened to run. The backend does the maths (/api/arena/compare).
+const SIZES = [{ id: "500", label: "$500" }, { id: "1000", label: "$1,000" }, { id: "2000", label: "$2,000" }];
+const BASIS = [{ id: "all", label: "All trades" }, { id: "judged", label: "Judged only" }];
+
+function CompareEqual({ range }) {
+  const [size, setSize] = useState("1000");
+  const [basis, setBasis] = useState("all");
+  const [res, setRes] = useState(null);
+  const bounds = rangeBounds(range);
+  const bFrom = bounds ? bounds.from : null, bTo = bounds ? bounds.to : null;
+
+  useEffect(() => {
+    let alive = true;
+    const pull = async () => {
+      const q = [`notional=${size}`];
+      if (bFrom != null) q.push(`since=${new Date(bFrom).toISOString()}`, `until=${new Date(bTo).toISOString()}`);
+      if (basis === "judged") q.push("judged=1");
+      const r = await get(`/api/arena/compare?${q.join("&")}`);
+      if (alive) setRes(r ? { key: `${size}|${bFrom}|${basis}`, ...r } : { key: `${size}|${bFrom}|${basis}`, failed: true });
+    };
+    setRes(null);
+    pull();
+    const id = setInterval(pull, REFRESH_MS * 4);
+    return () => { alive = false; clearInterval(id); };
+  }, [size, basis, bFrom, bTo]);
+
+  const rows = useMemo(() => (res && res.rows ? res.rows : [])
+    .filter((r) => ((r.mode || "").toLowerCase().startsWith("live") || r.account === "baseline") && r.trades > 0)
+    .sort((a, b) => b.net - a.net), [res]);
+  const series = useMemo(() => {
+    if (!res || !res.rows) return [];
+    const t0 = bFrom != null ? bFrom : new Date(res.since).getTime();
+    return rows.map((r) => ({
+      account: r.account, label: nameOf(r.account, r.label), live: true, final: r.net,
+      points: [{ t: t0, v: 0 }, ...r.curve],
+    })).sort((a, b) => ORDER.indexOf(a.account) - ORDER.indexOf(b.account));
+  }, [res, rows, bFrom]);
+
+  const N = Number(size);
+  const dollars = `$${N.toLocaleString("en-US")}`;
+  const th = { color: "#8b949e", fontFamily: MONO, fontSize: 9, fontWeight: 400, textAlign: "right", padding: "8px 8px", whiteSpace: "nowrap", letterSpacing: 0.5 };
+  const td = { fontFamily: MONO, fontSize: 12, textAlign: "right", padding: "10px 8px", whiteSpace: "nowrap", color: "#cdd9e5" };
+  const stick = { position: "sticky", left: 0, background: "#0d1117", zIndex: 1 };
+  const m = (v) => (v == null ? "–" : money(v));
+  const skipped = rows.reduce((s, r) => s + (r.skipped || 0), 0);
+  const ready = res && !res.failed && res.key === `${size}|${bFrom}|${basis}`;
+
+  return (
+    <div>
+      <div style={{ color: "#8b949e", fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>
+        What each Angel's trades would have made if every position had been {dollars}. Each trade's profit or loss is divided by its real
+        position size and multiplied by {dollars}, so the same trades, stops, targets and fees are compared on equal footing.
+      </div>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+        <Chips options={SIZES} value={size} onChange={setSize} />
+        <Chips options={BASIS} value={basis} onChange={setBasis} />
+      </div>
+      {!res ? <Empty>Re-scoring the trades…</Empty> : res.failed ? <Empty>Can't reach the server right now. It retries automatically.</Empty> : !ready ? <Empty>Re-scoring the trades…</Empty> : !rows.length ? <Empty>No closed trades in this period{basis === "judged" ? " from a judged run" : ""}.</Empty> : (
+        <>
+          <Card style={{ padding: 0, overflow: "hidden" }}>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}>
+                <thead>
+                  <tr style={{ borderBottom: "1px solid #21262d" }}>
+                    <th style={{ ...th, ...stick, textAlign: "left", paddingLeft: 12 }}>#  TEAM</th>
+                    <th style={th}>TRADES</th><th style={th}>WIN %</th><th style={th}>NET @ {dollars}</th><th style={th}>PER TRADE</th>
+                    <th style={th}>PROFIT FACTOR</th><th style={th}>BEST</th><th style={th}>WORST</th><th style={th}>BIGGEST DROP</th>
+                    <th style={th}>REAL NET</th><th style={{ ...th, paddingRight: 12 }}>REAL SIZE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={r.account} style={{ borderBottom: "1px solid #161b22" }}>
+                      <td style={{ ...td, ...stick, textAlign: "left", paddingLeft: 12 }}>
+                        <span style={{ color: "#8b949e", marginRight: 8, display: "inline-block", width: 14 }}>{i + 1}</span>
+                        {hasAngelIcon(r.account)
+                          ? <AngelIcon k={r.account} size={24} style={{ display: "inline-block", verticalAlign: "middle", marginRight: 8 }} />
+                          : <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 4, background: colorOf(r.account), marginRight: 7 }} />}
+                        <span style={{ color: "#fff", fontWeight: 700, verticalAlign: "middle" }}>{nameOf(r.account, r.label)}</span>
+                      </td>
+                      <td style={td}>{r.trades}</td>
+                      <td style={td}>{r.winRate == null ? "–" : `${r.winRate}%`}</td>
+                      <td style={{ ...td, color: pnlColor(r.net), fontWeight: 700 }}>{money(r.net)}</td>
+                      <td style={{ ...td, color: pnlColor(r.perTrade || 0) }}>{m(r.perTrade)}</td>
+                      <td style={td}>{r.profitFactor == null ? "–" : r.profitFactor}</td>
+                      <td style={td}>{m(r.best)}</td>
+                      <td style={td}>{m(r.worst)}</td>
+                      <td style={{ ...td, color: r.maxDrawdown ? RED : "#484f58" }}>{r.maxDrawdown ? `−$${r.maxDrawdown.toFixed(2)}` : "–"}</td>
+                      <td style={{ ...td, color: "#8b949e" }}>{m(r.realNet)}</td>
+                      <td style={{ ...td, paddingRight: 12, color: "#8b949e" }}>{r.avgRealNotional ? `$${r.avgRealNotional}` : "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+          <div style={{ color: "#6e7681", fontFamily: MONO, fontSize: 10, lineHeight: 1.6, marginTop: 8 }}>
+            NET @ {dollars} is the equal-size result. REAL NET and REAL SIZE are what the account actually made and its average position.
+            Biggest drop is the largest fall from a peak in the running total.
+            {basis === "judged" ? " Judged only: trades the Fable gate or the Sentinel judge approved. Sentinel has no judge, so all its trades count." : ""}
+            {skipped ? ` ${skipped} trade${skipped === 1 ? "" : "s"} left out because the position size was not recorded.` : ""}
+          </div>
+          <SectionTitle>PROFIT OVER TIME AT {dollars} PER POSITION</SectionTitle>
+          <EquityChart series={series} start={bFrom != null ? new Date(bFrom).toISOString() : res.since} />
+        </>
+      )}
+    </div>
+  );
+}
+
 // ─── screen ───────────────────────────────────────────────────────────────────
 export default function Arena({ baselineTrades }) {
   const [data, setData] = useState({ loaded: false });
@@ -943,6 +1055,7 @@ export default function Arena({ baselineTrades }) {
         {[
           { id: "overview", label: "Overview", n: data.open.length ? `${data.open.length} open` : "" },
           { id: "charts", label: "Charts" },
+          { id: "compare", label: "Compare" },
           { id: "trades", label: "Trades", n: trades.length ? String(trades.length) : "" },
           { id: "decisions", label: "Decisions" },
         ].map((t) => {
@@ -992,6 +1105,14 @@ export default function Arena({ baselineTrades }) {
 
           <SectionTitle>EMMANUEL · SCOUT + JUDGE</SectionTitle>
           <EmmanuelReview />
+        </>
+      )}
+
+      {section === "compare" && (
+        <>
+          <SectionTitle>EQUAL-SIZE COMPARISON</SectionTitle>
+          <RangeBar range={range} setRange={setRange} />
+          <CompareEqual range={range} />
         </>
       )}
 
