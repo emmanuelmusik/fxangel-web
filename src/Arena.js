@@ -287,11 +287,31 @@ const RANGES = [
   { id: "day", label: "Daily" },
   { id: "week", label: "Weekly" },
   { id: "month", label: "Monthly" },
+  { id: "custom", label: "Custom" },
 ];
+
+// GMT+1 calendar dates (YYYY-MM-DD) for the custom range
+const gmt1Ymd = (ms) => new Date(ms + SHIFT).toISOString().slice(0, 10);
+const ymdMs = (ymd) => { const t = Date.parse(`${ymd}T00:00:00Z`); return Number.isFinite(t) ? t : null; };
 
 // One date range for the whole Overview, Trades and Decisions screens (same periods as the charts, GMT+1)
 function RangeBar({ range, setRange }) {
   const { kind, cursor } = range;
+  if (kind === "custom") {
+    const dateInput = { background: "#010409", border: "1px solid #30363d", borderRadius: 8, color: "#cdd9e5", fontFamily: MONO, fontSize: 11, padding: "5px 8px", colorScheme: "dark" };
+    const today = gmt1Ymd(Date.now());
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+        <Chips options={RANGES} value={kind} onChange={(k) => setRange({ kind: k, cursor: null })} />
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <input type="date" aria-label="From" value={range.from || ""} max={range.to || today} style={dateInput} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+          <span style={{ color: "#8b949e", fontFamily: MONO, fontSize: 11 }}>to</span>
+          <input type="date" aria-label="To" value={range.to || ""} min={range.from || undefined} max={today} style={dateInput} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+          <span style={{ color: "#8b949e", fontFamily: MONO, fontSize: 9 }}>GMT+1, both days included</span>
+        </div>
+      </div>
+    );
+  }
   const nowStart = kind === "all" ? null : startOf(Date.now(), kind);
   const from = kind === "all" ? null : (cursor != null ? cursor : nowStart);
   const atNow = kind === "all" || from === nowStart;
@@ -301,7 +321,7 @@ function RangeBar({ range, setRange }) {
   });
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-      <Chips options={RANGES} value={kind} onChange={(k) => setRange({ kind: k, cursor: null })} />
+      <Chips options={RANGES} value={kind} onChange={(k) => setRange(k === "custom" ? { kind: "custom", cursor: null, from: gmt1Ymd(Date.now() - 6 * 86400000), to: gmt1Ymd(Date.now()) } : { kind: k, cursor: null })} />
       {kind !== "all" && (
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button aria-label="Earlier" style={stepBtn(false)} onClick={() => setRange({ kind, cursor: prevStart(from, kind) })}>‹</button>
@@ -316,6 +336,14 @@ function RangeBar({ range, setRange }) {
 // real-time bounds (ms) of the chosen period, or null for all time
 function rangeBounds(range) {
   if (range.kind === "all") return null;
+  if (range.kind === "custom") {                      // two calendar days in GMT+1, both included
+    let f = ymdMs(range.from), t = ymdMs(range.to);
+    if (f == null && t == null) return null;
+    if (f == null) f = t;
+    if (t == null) t = f;
+    if (f > t) [f, t] = [t, f];
+    return { from: f - SHIFT, to: t + 86400000 - SHIFT };
+  }
   const from = range.cursor != null ? range.cursor : startOf(Date.now(), range.kind);
   return { from: from - SHIFT, to: nextStart(from, range.kind) - SHIFT };
 }
