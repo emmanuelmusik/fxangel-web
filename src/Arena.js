@@ -1132,8 +1132,8 @@ export default function Arena({ baselineTrades }) {
           <LeagueTable rows={lb?.rows || []} trades={rangeTrades} />
 
           <SectionTitle>STANDINGS</SectionTitle>
+          <TotalWallet wallets={wallets} />
           {standingsRows ? <Leaderboard rows={standingsRows} openCounts={openCounts} wallets={wallets} /> : <Empty>Loading this period…</Empty>}
-          <div style={{ marginTop: 10 }}><TotalWallet wallets={wallets} /></div>
 
           <SectionTitle right={<span style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ color: "#8b949e", fontFamily: MONO, fontSize: 10 }}>{data.open.length} open</span><CloseAll open={data.open} onDone={load} /></span>}>OPEN NOW</SectionTitle>
           <OpenPositions open={data.open} />
