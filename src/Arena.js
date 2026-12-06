@@ -444,6 +444,30 @@ function LeagueTable({ rows, trades }) {
   );
 }
 
+// Total of every Angel's Binance wallet (the same wallet figures shown on each card)
+function TotalWallet({ wallets }) {
+  const rows = ORDER.map((k) => ({ k, w: wallets[k] })).filter((x) => x.w && !x.w.error && x.w.equity != null);
+  if (!rows.length) return null;
+  const sum = (f) => rows.reduce((t, x) => t + (Number(x.w[f]) || 0), 0);
+  const total = sum("equity"), free = sum("available");
+  return (
+    <Card style={{ marginBottom: 10 }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <span style={{ color: "#8b949e", fontFamily: MONO, fontSize: 9, letterSpacing: 0.5 }}>TOTAL WALLET · {rows.length} ACCOUNTS</span>
+        <span style={{ fontFamily: MONO, fontSize: 12 }}>
+          <span style={{ color: "#fff", fontWeight: 700, fontSize: 18 }}>${total.toFixed(2)}</span>
+          <span style={{ color: "#8b949e" }}> · free ${free.toFixed(2)}</span>
+        </span>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", marginTop: 8, fontFamily: MONO, fontSize: 10, color: "#8b949e" }}>
+        {rows.map((x) => (
+          <span key={x.k} style={{ whiteSpace: "nowrap" }}><span style={{ color: colorOf(x.k) }}>{nameOf(x.k)}</span> ${Number(x.w.equity).toFixed(2)}</span>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 function Leaderboard({ rows, openCounts, wallets }) {
   const sorted = useMemo(() => {
     const live = rows.filter((r) => (r.mode || "").toLowerCase().startsWith("live") || r.account === "baseline");
@@ -1108,6 +1132,7 @@ export default function Arena({ baselineTrades }) {
           <LeagueTable rows={lb?.rows || []} trades={rangeTrades} />
 
           <SectionTitle>STANDINGS</SectionTitle>
+          <TotalWallet wallets={wallets} />
           {standingsRows ? <Leaderboard rows={standingsRows} openCounts={openCounts} wallets={wallets} /> : <Empty>Loading this period…</Empty>}
 
           <SectionTitle right={<span style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ color: "#8b949e", fontFamily: MONO, fontSize: 10 }}>{data.open.length} open</span><CloseAll open={data.open} onDone={load} /></span>}>OPEN NOW</SectionTitle>
