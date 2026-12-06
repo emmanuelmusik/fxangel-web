@@ -22,6 +22,7 @@ const COLORS = {
   grok: "#2dd4bf",
   gemini: "#6ea8ff",
   openai: "#b583ff",
+  eljireh: "#ff7eb6",
   emmanuel: "#f5c542",
   baseline: "#8b949e",
 };
@@ -36,7 +37,7 @@ const tint = (k) => ({
   border: `1px solid ${colorOf(k)}66`,
   borderLeft: `4px solid ${colorOf(k)}`,
 });
-const ORDER = ["claude", "grok", "gemini", "openai", "emmanuel", "enoch", "baseline"];
+const ORDER = ["claude", "grok", "gemini", "openai", "eljireh", "emmanuel", "enoch", "baseline"];
 const REFRESH_MS = 15000;
 
 // ─── helpers ──────────────────────────────────────────────────────────────────

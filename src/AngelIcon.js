@@ -1,7 +1,7 @@
 import React from "react";
 
-// Angel portraits (public/angels/<key>.png). Keys: claude=Michael, grok=Gabriel, gemini=Raphael, openai=Uriel, emmanuel, enoch, baseline=Sentinel.
-const HAVE = new Set(["claude", "grok", "gemini", "openai", "emmanuel", "enoch", "baseline"]);
+// Angel portraits (public/angels/<key>.png). Keys: claude=Michael, grok=Gabriel, gemini=Raphael, openai=Uriel, eljireh=Eljireh, emmanuel, enoch, baseline=Sentinel.
+const HAVE = new Set(["claude", "grok", "gemini", "openai", "eljireh", "emmanuel", "enoch", "baseline"]);
 
 export const hasAngelIcon = (k) => HAVE.has(k);
 
