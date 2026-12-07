@@ -625,7 +625,7 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
       {msg && <div style={{ color: msg.ok ? GREEN : RED, fontSize: 10, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>{msg.text}</div>}
       <div style={{ color: "#5a6573", fontSize: 9, fontFamily: MONO, marginTop: 10, lineHeight: 1.6 }}>
         Changes apply to the next trade only. A wrong model ID makes that model skip every round until fixed.
-        Binance caps new sub-accounts at {levMax}x leverage, and each pair has a minimum order size, which can raise the margin a little.
+        Settings accept up to {levMax}x, but Binance itself caps sub-accounts at 5x and each coin has its own maximum. Each pair also has a minimum order size, which can raise the margin a little.
       </div>
     </div>
   );
