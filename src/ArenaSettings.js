@@ -68,6 +68,8 @@ function toForm(d) {
       slMinPct: String(m.slMinPct), slMaxPct: String(m.slMaxPct),
       tpMinPct: String(m.tpMinPct), tpMaxPct: String(m.tpMaxPct),
       pairLossPct: String(m.pairLossPct ?? 100), accountLossPct: String(m.accountLossPct ?? 0),
+      copySource: m.copySource || "", copyStartUsd: String(m.copyStartUsd ?? 50), copyMarginPct: String(m.copyMarginPct ?? 10),
+      copyLeverage: String(m.copyLeverage ?? 70), copyMaxOpen: String(m.copyMaxOpen ?? 2),
     };
   }
   const baseline = {};
@@ -213,6 +215,13 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
         const n = parseFloat(f[name]);
         if (n !== cur[name]) p[name] = Number.isFinite(n) ? n : f[name];
       }
+      if (k === "eljireh") {                                                    // copier settings
+        if ((f.copySource || "") !== (cur.copySource || "")) p.copySource = f.copySource || "";
+        for (const name of ["copyStartUsd", "copyMarginPct", "copyLeverage", "copyMaxOpen"]) {
+          const n = parseFloat(f[name]);
+          if (n !== cur[name]) p[name] = Number.isFinite(n) ? n : f[name];
+        }
+      }
       const curP = [...(cur.pairs || [])].sort().join(","), selP = [...f.pairs].sort().join(",");
       if (curP !== selP) {
         const globP = [...data.global.arenaPairs].sort().join(",");
@@ -269,7 +278,7 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
 
   const resetModel = (k) => {
     if (!window.confirm(`Reset ${data.models[k].label} to its default settings?`)) return;
-    save({ models: { [k]: { enabled: null, modelId: null, marginUsd: null, leverage: null, slMinPct: null, slMaxPct: null, tpMinPct: null, tpMaxPct: null, pairLossPct: null, accountLossPct: null, pairs: null } }, global: {} });
+    save({ models: { [k]: { enabled: null, modelId: null, marginUsd: null, leverage: null, slMinPct: null, slMaxPct: null, tpMinPct: null, tpMaxPct: null, pairLossPct: null, accountLossPct: null, pairs: null, ...(k === "eljireh" ? { copySource: null, copyStartUsd: null, copyMarginPct: null, copyLeverage: null, copyMaxOpen: null } : {}) } }, global: {} });
   };
 
   const resetBase = (sym) => {
@@ -354,6 +363,57 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
               onChange={(e) => setModel(k, "modelId", e.target.value)}
             />
             <datalist id={listId}>{(MODEL_SUGGESTIONS[m.provider] || []).map((s) => <option key={s} value={s} />)}</datalist>
+
+            {k === "eljireh" && (() => {
+              const cs = m.copier || {};
+              const srcName = { claude: "Michael", grok: "Gabriel", openai: "Uriel", emmanuel: "Emmanuel" };
+              const start = parseFloat(f.copyStartUsd), mp = parseFloat(f.copyMarginPct), cl = parseFloat(f.copyLeverage);
+              const mg = Number.isFinite(start) && Number.isFinite(mp) ? Math.round(start * mp) / 100 : null;
+              const on = !!f.copySource;
+              return (
+                <div style={{ border: `1px solid ${on ? c : "#21262d"}`, borderRadius: 10, padding: 10, marginBottom: 10, background: on ? "#ff7eb610" : "transparent" }}>
+                  <div style={{ color: c, fontFamily: MONO, fontSize: 11, fontWeight: 700, marginBottom: 6 }}>COPY AN ANGEL</div>
+                  <div style={label}>COPY WHICH ANGEL</div>
+                  <select style={{ ...input, marginBottom: 8 }} value={f.copySource} onChange={(e) => setModel(k, "copySource", e.target.value)}>
+                    <option value="">Off — Eljireh judges signals himself</option>
+                    {Object.entries(srcName).map(([key, nm]) => <option key={key} value={key}>Copy {nm}</option>)}
+                  </select>
+                  {on && (
+                    <>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 6 }}>
+                        <div>
+                          <div style={label}>START BALANCE ($)</div>
+                          <input style={input} inputMode="decimal" value={f.copyStartUsd} onChange={(e) => setModel(k, "copyStartUsd", e.target.value)} />
+                        </div>
+                        <div>
+                          <div style={label}>MARGIN % OF STEP</div>
+                          <input style={input} inputMode="decimal" value={f.copyMarginPct} onChange={(e) => setModel(k, "copyMarginPct", e.target.value)} />
+                        </div>
+                        <div>
+                          <div style={label}>COPY LEVERAGE (x)</div>
+                          <input style={input} inputMode="numeric" value={f.copyLeverage} onChange={(e) => setModel(k, "copyLeverage", e.target.value)} />
+                        </div>
+                        <div>
+                          <div style={label}>MOST OPEN COPIES</div>
+                          <input style={input} inputMode="numeric" value={f.copyMaxOpen} onChange={(e) => setModel(k, "copyMaxOpen", e.target.value)} />
+                        </div>
+                      </div>
+                      <div style={{ color: "#8b949e", fontSize: 10, fontFamily: MONO, lineHeight: 1.5 }}>
+                        Copies {srcName[f.copySource]}'s trades with the same stop and target prices. Starts at ${f.copyStartUsd}: margin ${mg ?? "?"} × {f.copyLeverage}x
+                        {mg != null && Number.isFinite(cl) ? ` = about $${Math.round(mg * cl)} per trade` : ""}. Margin doubles each time the balance doubles, and steps back down after losses.
+                        Binance may cap some coins below {f.copyLeverage}x; the bot then uses the coin's real cap.
+                      </div>
+                      {cs.active != null && (
+                        <div style={{ color: cs.active ? GREEN : AMBER, fontSize: 10, fontFamily: MONO, marginTop: 6 }}>
+                          {cs.active ? "Copying" : "Saved, not active yet"} · balance ${cs.equity} (P&L {cs.pnl >= 0 ? "+" : ""}${cs.pnl}) · step ${cs.stepUsd} · next margin ${cs.nextMarginUsd} · {cs.copiedTrades} copied trades{cs.open?.length ? ` · open: ${cs.open.join(", ")}` : ""}
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {!on && <div style={{ color: "#8b949e", fontSize: 10, fontFamily: MONO }}>Off. Pick an Angel to turn Eljireh into its copier. Eljireh then stops using his own model (no API cost).</div>}
+                </div>
+              );
+            })()}
 
             <div style={label}>COINS {m.label.toUpperCase()} TRADES</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
