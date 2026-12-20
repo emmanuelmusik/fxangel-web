@@ -69,7 +69,7 @@ function toForm(d) {
       tpMinPct: String(m.tpMinPct), tpMaxPct: String(m.tpMaxPct),
       pairLossPct: String(m.pairLossPct ?? 100), accountLossPct: String(m.accountLossPct ?? 0),
       copySource: m.copySource || "", copyStartUsd: String(m.copyStartUsd ?? 25), copyMarginUsd: String(m.copyMarginUsd ?? 2.5),
-      copyLeverage: String(m.copyLeverage ?? 75), copyMaxOpen: String(m.copyMaxOpen ?? 2),
+      copyLeverage: String(m.copyLeverage ?? 75), copyMaxOpen: String(m.copyMaxOpen ?? 0),
     };
   }
   const baseline = {};
@@ -393,7 +393,7 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
                           <input style={input} inputMode="numeric" value={f.copyLeverage} onChange={(e) => setModel(k, "copyLeverage", e.target.value)} />
                         </div>
                         <div>
-                          <div style={label}>MOST OPEN COPIES</div>
+                          <div style={label}>MOST OPEN COPIES (0 = NO LIMIT)</div>
                           <input style={input} inputMode="numeric" value={f.copyMaxOpen} onChange={(e) => setModel(k, "copyMaxOpen", e.target.value)} />
                         </div>
                       </div>
