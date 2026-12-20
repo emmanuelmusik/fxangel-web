@@ -68,8 +68,8 @@ function toForm(d) {
       slMinPct: String(m.slMinPct), slMaxPct: String(m.slMaxPct),
       tpMinPct: String(m.tpMinPct), tpMaxPct: String(m.tpMaxPct),
       pairLossPct: String(m.pairLossPct ?? 100), accountLossPct: String(m.accountLossPct ?? 0),
-      copySource: m.copySource || "", copyStartUsd: String(m.copyStartUsd ?? 50), copyMarginPct: String(m.copyMarginPct ?? 10),
-      copyLeverage: String(m.copyLeverage ?? 70), copyMaxOpen: String(m.copyMaxOpen ?? 2),
+      copySource: m.copySource || "", copyStartUsd: String(m.copyStartUsd ?? 50), copyMarginUsd: String(m.copyMarginUsd ?? 5),
+      copyLeverage: String(m.copyLeverage ?? 75), copyMaxOpen: String(m.copyMaxOpen ?? 2),
     };
   }
   const baseline = {};
@@ -217,7 +217,7 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
       }
       if (k === "eljireh") {                                                    // copier settings
         if ((f.copySource || "") !== (cur.copySource || "")) p.copySource = f.copySource || "";
-        for (const name of ["copyStartUsd", "copyMarginPct", "copyLeverage", "copyMaxOpen"]) {
+        for (const name of ["copyStartUsd", "copyMarginUsd", "copyLeverage", "copyMaxOpen"]) {
           const n = parseFloat(f[name]);
           if (n !== cur[name]) p[name] = Number.isFinite(n) ? n : f[name];
         }
@@ -278,7 +278,7 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
 
   const resetModel = (k) => {
     if (!window.confirm(`Reset ${data.models[k].label} to its default settings?`)) return;
-    save({ models: { [k]: { enabled: null, modelId: null, marginUsd: null, leverage: null, slMinPct: null, slMaxPct: null, tpMinPct: null, tpMaxPct: null, pairLossPct: null, accountLossPct: null, pairs: null, ...(k === "eljireh" ? { copySource: null, copyStartUsd: null, copyMarginPct: null, copyLeverage: null, copyMaxOpen: null } : {}) } }, global: {} });
+    save({ models: { [k]: { enabled: null, modelId: null, marginUsd: null, leverage: null, slMinPct: null, slMaxPct: null, tpMinPct: null, tpMaxPct: null, pairLossPct: null, accountLossPct: null, pairs: null, ...(k === "eljireh" ? { copySource: null, copyStartUsd: null, copyMarginUsd: null, copyLeverage: null, copyMaxOpen: null } : {}) } }, global: {} });
   };
 
   const resetBase = (sym) => {
@@ -367,8 +367,7 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
             {k === "eljireh" && (() => {
               const cs = m.copier || {};
               const srcName = { claude: "Michael", grok: "Gabriel", openai: "Uriel", emmanuel: "Emmanuel" };
-              const start = parseFloat(f.copyStartUsd), mp = parseFloat(f.copyMarginPct), cl = parseFloat(f.copyLeverage);
-              const mg = Number.isFinite(start) && Number.isFinite(mp) ? Math.round(start * mp) / 100 : null;
+              const mg = parseFloat(f.copyMarginUsd), cl = parseFloat(f.copyLeverage);
               const on = !!f.copySource;
               return (
                 <div style={{ border: `1px solid ${on ? c : "#21262d"}`, borderRadius: 10, padding: 10, marginBottom: 10, background: on ? "#ff7eb610" : "transparent" }}>
@@ -386,8 +385,8 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
                           <input style={input} inputMode="decimal" value={f.copyStartUsd} onChange={(e) => setModel(k, "copyStartUsd", e.target.value)} />
                         </div>
                         <div>
-                          <div style={label}>MARGIN % OF STEP</div>
-                          <input style={input} inputMode="decimal" value={f.copyMarginPct} onChange={(e) => setModel(k, "copyMarginPct", e.target.value)} />
+                          <div style={label}>START MARGIN ($)</div>
+                          <input style={input} inputMode="decimal" value={f.copyMarginUsd} onChange={(e) => setModel(k, "copyMarginUsd", e.target.value)} />
                         </div>
                         <div>
                           <div style={label}>COPY LEVERAGE (x)</div>
@@ -399,8 +398,8 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
                         </div>
                       </div>
                       <div style={{ color: "#8b949e", fontSize: 10, fontFamily: MONO, lineHeight: 1.5 }}>
-                        Copies {srcName[f.copySource]}'s trades with the same stop and target prices. Starts at ${f.copyStartUsd}: margin ${mg ?? "?"} × {f.copyLeverage}x
-                        {mg != null && Number.isFinite(cl) ? ` = about $${Math.round(mg * cl)} per trade` : ""}. Margin doubles each time the balance doubles, and steps back down after losses.
+                        Copies {srcName[f.copySource]}'s trades with the same stop and target prices. Starts at ${f.copyStartUsd} with a fixed margin of ${f.copyMarginUsd} × {f.copyLeverage}x
+                        {Number.isFinite(mg) && Number.isFinite(cl) ? ` = about $${Math.round(mg * cl)} per trade` : ""}. The margin doubles each time the balance plus profit doubles, and steps back down after losses.
                         Binance may cap some coins below {f.copyLeverage}x; the bot then uses the coin's real cap.
                       </div>
                       {cs.active != null && (
