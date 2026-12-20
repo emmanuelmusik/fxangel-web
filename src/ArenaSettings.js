@@ -68,7 +68,7 @@ function toForm(d) {
       slMinPct: String(m.slMinPct), slMaxPct: String(m.slMaxPct),
       tpMinPct: String(m.tpMinPct), tpMaxPct: String(m.tpMaxPct),
       pairLossPct: String(m.pairLossPct ?? 100), accountLossPct: String(m.accountLossPct ?? 0),
-      copySource: m.copySource || "", copyStartUsd: String(m.copyStartUsd ?? 50), copyMarginUsd: String(m.copyMarginUsd ?? 5),
+      copySource: m.copySource || "", copyStartUsd: String(m.copyStartUsd ?? 25), copyMarginUsd: String(m.copyMarginUsd ?? 2.5),
       copyLeverage: String(m.copyLeverage ?? 75), copyMaxOpen: String(m.copyMaxOpen ?? 2),
     };
   }
