@@ -393,8 +393,11 @@ export default function ArenaSettings({ apiBase, onUnlockChange }) {
                           <input style={input} inputMode="numeric" value={f.copyLeverage} onChange={(e) => setModel(k, "copyLeverage", e.target.value)} />
                         </div>
                         <div>
-                          <div style={label}>MOST OPEN COPIES (0 = NO LIMIT)</div>
-                          <input style={input} inputMode="numeric" value={f.copyMaxOpen} onChange={(e) => setModel(k, "copyMaxOpen", e.target.value)} />
+                          <div style={label}>MOST OPEN COPIES</div>
+                          <select style={input} value={String(parseFloat(f.copyMaxOpen) || 0)} onChange={(e) => setModel(k, "copyMaxOpen", e.target.value)}>
+                            <option value="0">All (no limit)</option>
+                            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={String(n)}>{n}</option>)}
+                          </select>
                         </div>
                       </div>
                       <div style={{ color: "#8b949e", fontSize: 10, fontFamily: MONO, lineHeight: 1.5 }}>
